@@ -5,6 +5,8 @@
  * Local ABIs (no node):
  *   eosio.token::transfer
  *   eosio::powerup
+ *   atomicmarket::assertsale
+ *   atomicmarket::purchasesale
  * Other actions stay on the educational `esr://edu/` placeholder.
  */
 
@@ -61,7 +63,6 @@ const TOKEN_TRANSFER_ABI = ABI.from({
   variants: [],
 });
 
-/** Matches eosio::powerup on Vaulta / modern Antelope system contracts. */
 const EOSIO_POWERUP_ABI = ABI.from({
   version: "eosio::abi/1.2",
   types: [],
@@ -87,15 +88,56 @@ const EOSIO_POWERUP_ABI = ABI.from({
   variants: [],
 });
 
+const ATOMICMARKET_ABI = ABI.from({
+  version: "eosio::abi/1.2",
+  types: [],
+  structs: [
+    {
+      name: "assertsale",
+      base: "",
+      fields: [
+        { name: "sale_id", type: "uint64" },
+        { name: "asset_ids_to_assert", type: "uint64[]" },
+        { name: "listing_price_to_assert", type: "asset" },
+        { name: "settlement_symbol_to_assert", type: "symbol" },
+      ],
+    },
+    {
+      name: "purchasesale",
+      base: "",
+      fields: [
+        { name: "buyer", type: "name" },
+        { name: "sale_id", type: "uint64" },
+        { name: "intended_delphi_median", type: "uint64" },
+        { name: "taker_marketplace", type: "name" },
+      ],
+    },
+  ],
+  actions: [
+    { name: "assertsale", type: "assertsale", ricardian_contract: "" },
+    { name: "purchasesale", type: "purchasesale", ricardian_contract: "" },
+  ],
+  tables: [],
+  ricardian_clauses: [],
+  error_messages: [],
+  abi_extensions: [],
+  variants: [],
+});
+
 const LOCAL_ABIS: Record<string, AbiType> = {
   "eosio.token": TOKEN_TRANSFER_ABI,
   eosio: EOSIO_POWERUP_ABI,
+  atomicmarket: ATOMICMARKET_ABI,
 };
 
 const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
   "eosio.token": new Set(["transfer"]),
   eosio: new Set(["powerup"]),
+  atomicmarket: new Set(["assertsale", "purchasesale"]),
 };
+
+const KNOWN_LABEL =
+  "eosio.token::transfer, eosio::powerup, atomicmarket::assertsale, atomicmarket::purchasesale";
 
 const zlib = {
   deflateRaw: (data: Uint8Array | ArrayBuffer) =>
@@ -116,6 +158,11 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
     if (a.account === "eosio" && a.name === "powerup") {
       warnings.push(
         "powerup pulls a token payment inside the contract — review max_payment before signing",
+      );
+    }
+    if (a.account === "atomicmarket" && a.name === "purchasesale") {
+      warnings.push(
+        "purchasesale spends the buyer's deposited balance — assert the sale and deposit first",
       );
     }
   }
@@ -150,15 +197,12 @@ export function encodeEducationalEsr(input: {
   return `esr://edu/${b64}`;
 }
 
-/** EEP-7 URI for actions covered by LOCAL_ABIS. No network. No keys. */
 export async function encodeKnownEsr(input: {
   chainId: string;
   actions: UnsignedAction[];
 }): Promise<string> {
   if (!input.actions.every(hasLocalAbi)) {
-    throw new Error(
-      "encodeKnownEsr only packs eosio.token::transfer and eosio::powerup",
-    );
+    throw new Error(`encodeKnownEsr only packs ${KNOWN_LABEL}`);
   }
   const request = await SigningRequest.create(
     { actions: input.actions, chainId: input.chainId },
@@ -177,7 +221,6 @@ export async function encodeKnownEsr(input: {
   return request.encode();
 }
 
-/** @deprecated Use encodeKnownEsr. Kept for transfer-only callers. */
 export async function encodeTokenTransferEsr(input: {
   chainId: string;
   actions: UnsignedAction[];
@@ -223,9 +266,7 @@ export async function buildUnsignedHandoff(
       summary: input.summary,
     });
     esrProtocol = "educational";
-    warnings.push(
-      "educational ESR URI — local pack is eosio.token::transfer and eosio::powerup only",
-    );
+    warnings.push(`educational ESR URI — local pack is ${KNOWN_LABEL}`);
   }
 
   return {
