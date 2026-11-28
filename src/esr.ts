@@ -2,13 +2,14 @@
  * Unsigned handoff for human Anchor / hardware / msig signing.
  *
  * Mainnet agents must not hold keys or auto-push.
- * `eosio.token::transfer` actions encode as a real EEP-7 `esr://` via
- * `@wharfkit/signing-request` 4.0.2 and a local transfer ABI.
- * Other actions stay on the educational `esr://edu/` placeholder until their ABI is local.
+ * Local ABIs (no node):
+ *   eosio.token::transfer
+ *   eosio::powerup
+ * Other actions stay on the educational `esr://edu/` placeholder.
  */
 
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { ABI } from "@wharfkit/antelope";
+import { ABI, type ABI as AbiType } from "@wharfkit/antelope";
 import { SigningRequest } from "@wharfkit/signing-request";
 import { evaluateBroadcast } from "./broadcast.js";
 
@@ -33,7 +34,6 @@ export type UnsignedHandoff = {
   summary: string;
   broadcastLocked: boolean;
   esrUri: string;
-  /** True when `esrUri` is a WharfKit SigningRequest, not the edu placeholder. */
   esrProtocol: "wharfkit-4.0.2" | "educational";
   warnings: string[];
 };
@@ -61,6 +61,42 @@ const TOKEN_TRANSFER_ABI = ABI.from({
   variants: [],
 });
 
+/** Matches eosio::powerup on Vaulta / modern Antelope system contracts. */
+const EOSIO_POWERUP_ABI = ABI.from({
+  version: "eosio::abi/1.2",
+  types: [],
+  structs: [
+    {
+      name: "powerup",
+      base: "",
+      fields: [
+        { name: "payer", type: "name" },
+        { name: "receiver", type: "name" },
+        { name: "days", type: "uint32" },
+        { name: "net_frac", type: "int64" },
+        { name: "cpu_frac", type: "int64" },
+        { name: "max_payment", type: "asset" },
+      ],
+    },
+  ],
+  actions: [{ name: "powerup", type: "powerup", ricardian_contract: "" }],
+  tables: [],
+  ricardian_clauses: [],
+  error_messages: [],
+  abi_extensions: [],
+  variants: [],
+});
+
+const LOCAL_ABIS: Record<string, AbiType> = {
+  "eosio.token": TOKEN_TRANSFER_ABI,
+  eosio: EOSIO_POWERUP_ABI,
+};
+
+const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
+  "eosio.token": new Set(["transfer"]),
+  eosio: new Set(["powerup"]),
+};
+
 const zlib = {
   deflateRaw: (data: Uint8Array | ArrayBuffer) =>
     new Uint8Array(deflateRawSync(Buffer.from(data))),
@@ -77,6 +113,11 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
     if (!a.authorization?.length) {
       throw new Error(`action ${a.account}::${a.name} needs authorization`);
     }
+    if (a.account === "eosio" && a.name === "powerup") {
+      warnings.push(
+        "powerup pulls a token payment inside the contract — review max_payment before signing",
+      );
+    }
   }
   if (!actions.length) throw new Error("need at least one action");
   return warnings;
@@ -84,6 +125,10 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
 
 export function isTokenTransfer(action: UnsignedAction): boolean {
   return action.account === "eosio.token" && action.name === "transfer";
+}
+
+export function hasLocalAbi(action: UnsignedAction): boolean {
+  return LOCAL_ACTIONS[action.account]?.has(action.name) === true;
 }
 
 export function encodeEducationalEsr(input: {
@@ -105,13 +150,15 @@ export function encodeEducationalEsr(input: {
   return `esr://edu/${b64}`;
 }
 
-/** EEP-7 URI for eosio.token transfers only. No network. No keys. */
-export async function encodeTokenTransferEsr(input: {
+/** EEP-7 URI for actions covered by LOCAL_ABIS. No network. No keys. */
+export async function encodeKnownEsr(input: {
   chainId: string;
   actions: UnsignedAction[];
 }): Promise<string> {
-  if (!input.actions.every(isTokenTransfer)) {
-    throw new Error("encodeTokenTransferEsr only packs eosio.token::transfer");
+  if (!input.actions.every(hasLocalAbi)) {
+    throw new Error(
+      "encodeKnownEsr only packs eosio.token::transfer and eosio::powerup",
+    );
   }
   const request = await SigningRequest.create(
     { actions: input.actions, chainId: input.chainId },
@@ -119,15 +166,26 @@ export async function encodeTokenTransferEsr(input: {
       zlib,
       abiProvider: {
         async getAbi(account: unknown) {
-          if (String(account) !== "eosio.token") {
-            throw new Error(`no local ABI for ${String(account)}`);
-          }
-          return TOKEN_TRANSFER_ABI;
+          const key = String(account);
+          const abi = LOCAL_ABIS[key];
+          if (!abi) throw new Error(`no local ABI for ${key}`);
+          return abi;
         },
       },
     },
   );
   return request.encode();
+}
+
+/** @deprecated Use encodeKnownEsr. Kept for transfer-only callers. */
+export async function encodeTokenTransferEsr(input: {
+  chainId: string;
+  actions: UnsignedAction[];
+}): Promise<string> {
+  if (!input.actions.every(isTokenTransfer)) {
+    throw new Error("encodeTokenTransferEsr only packs eosio.token::transfer");
+  }
+  return encodeKnownEsr(input);
 }
 
 export async function decodeTokenTransferChainId(esrUri: string): Promise<string> {
@@ -149,11 +207,11 @@ export async function buildUnsignedHandoff(
     warnings.push("chain is broadcast-locked for agent push — human must sign and push");
   }
 
-  const allTransfers = input.actions.every(isTokenTransfer);
+  const allKnown = input.actions.every(hasLocalAbi);
   let esrUri: string;
   let esrProtocol: UnsignedHandoff["esrProtocol"];
-  if (allTransfers) {
-    esrUri = await encodeTokenTransferEsr({
+  if (allKnown) {
+    esrUri = await encodeKnownEsr({
       chainId: input.chainId,
       actions: input.actions,
     });
@@ -166,7 +224,7 @@ export async function buildUnsignedHandoff(
     });
     esrProtocol = "educational";
     warnings.push(
-      "educational ESR URI — only eosio.token::transfer is packed with WharfKit SigningRequest",
+      "educational ESR URI — local pack is eosio.token::transfer and eosio::powerup only",
     );
   }
 
