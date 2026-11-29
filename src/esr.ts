@@ -7,6 +7,8 @@
  *   eosio::powerup
  *   atomicmarket::assertsale
  *   atomicmarket::purchasesale
+ *   atomicmarket::announcesale
+ *   atomicassets::transfer
  * Other actions stay on the educational `esr://edu/` placeholder.
  */
 
@@ -112,11 +114,46 @@ const ATOMICMARKET_ABI = ABI.from({
         { name: "taker_marketplace", type: "name" },
       ],
     },
+    {
+      name: "announcesale",
+      base: "",
+      fields: [
+        { name: "seller", type: "name" },
+        { name: "asset_ids", type: "uint64[]" },
+        { name: "listing_price", type: "asset" },
+        { name: "settlement_symbol", type: "symbol" },
+        { name: "maker_marketplace", type: "name" },
+      ],
+    },
   ],
   actions: [
     { name: "assertsale", type: "assertsale", ricardian_contract: "" },
     { name: "purchasesale", type: "purchasesale", ricardian_contract: "" },
+    { name: "announcesale", type: "announcesale", ricardian_contract: "" },
   ],
+  tables: [],
+  ricardian_clauses: [],
+  error_messages: [],
+  abi_extensions: [],
+  variants: [],
+});
+
+const ATOMICASSETS_ABI = ABI.from({
+  version: "eosio::abi/1.2",
+  types: [],
+  structs: [
+    {
+      name: "transfer",
+      base: "",
+      fields: [
+        { name: "from", type: "name" },
+        { name: "to", type: "name" },
+        { name: "asset_ids", type: "uint64[]" },
+        { name: "memo", type: "string" },
+      ],
+    },
+  ],
+  actions: [{ name: "transfer", type: "transfer", ricardian_contract: "" }],
   tables: [],
   ricardian_clauses: [],
   error_messages: [],
@@ -128,16 +165,18 @@ const LOCAL_ABIS: Record<string, AbiType> = {
   "eosio.token": TOKEN_TRANSFER_ABI,
   eosio: EOSIO_POWERUP_ABI,
   atomicmarket: ATOMICMARKET_ABI,
+  atomicassets: ATOMICASSETS_ABI,
 };
 
 const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
   "eosio.token": new Set(["transfer"]),
   eosio: new Set(["powerup"]),
-  atomicmarket: new Set(["assertsale", "purchasesale"]),
+  atomicmarket: new Set(["assertsale", "purchasesale", "announcesale"]),
+  atomicassets: new Set(["transfer"]),
 };
 
 const KNOWN_LABEL =
-  "eosio.token::transfer, eosio::powerup, atomicmarket::assertsale, atomicmarket::purchasesale";
+  "eosio.token::transfer, eosio::powerup, atomicmarket::{assertsale,purchasesale,announcesale}, atomicassets::transfer";
 
 const zlib = {
   deflateRaw: (data: Uint8Array | ArrayBuffer) =>
@@ -163,6 +202,11 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
     if (a.account === "atomicmarket" && a.name === "purchasesale") {
       warnings.push(
         "purchasesale spends the buyer's deposited balance — assert the sale and deposit first",
+      );
+    }
+    if (a.account === "atomicmarket" && a.name === "announcesale") {
+      warnings.push(
+        "announcesale does not move NFTs — transfer them to atomicmarket with memo sale or the listing stays inactive",
       );
     }
   }
