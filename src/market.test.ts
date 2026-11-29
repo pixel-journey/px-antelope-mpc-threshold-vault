@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CHAINS } from "./digest.js";
 import { buildUnsignedHandoff, decodeTokenTransferChainId } from "./esr.js";
-import { buildMarketListActions, buildMarketPurchaseActions } from "./market.js";
+import {
+  buildCancelAuctionAction,
+  buildCancelSaleAction,
+  buildMarketAuctionActions,
+  buildMarketListActions,
+  buildMarketPurchaseActions,
+} from "./market.js";
 
 describe("AtomicMarket purchase handoff", () => {
   it("builds assert, deposit, purchase and packs a real ESR", async () => {
@@ -78,5 +84,47 @@ describe("AtomicMarket purchase handoff", () => {
     expect(h.esrProtocol).toBe("wharfkit-4.0.2");
     expect(h.warnings.some((w) => /memo sale/.test(w))).toBe(true);
     expect(await decodeTokenTransferChainId(h.esrUri)).toBe(CHAINS.waxMainnet);
+  });
+
+  it("announces an auction with memo auction and can cancel sale or auction", async () => {
+    const actions = buildMarketAuctionActions({
+      seller: "human.wam",
+      assetIds: ["1099511627776"],
+      startingBid: "1.00000000 WAX",
+      durationSec: 3600,
+    });
+    expect(actions.map((a) => `${a.account}::${a.name}`)).toEqual([
+      "atomicmarket::announceauct",
+      "atomicassets::transfer",
+    ]);
+    expect(actions[1]?.data.memo).toBe("auction");
+    const listed = await buildUnsignedHandoff({
+      chainId: CHAINS.waxTestnet,
+      actions,
+      summary: "Auction one NFT",
+    });
+    expect(listed.esrProtocol).toBe("wharfkit-4.0.2");
+    expect(listed.warnings.some((w) => /memo auction/.test(w))).toBe(true);
+
+    const cancel = await buildUnsignedHandoff({
+      chainId: CHAINS.waxTestnet,
+      actions: [
+        buildCancelSaleAction({ seller: "human.wam", saleId: "42" }),
+        buildCancelAuctionAction({ seller: "human.wam", auctionId: "7" }),
+      ],
+      summary: "Cancel listings",
+    });
+    expect(cancel.esrProtocol).toBe("wharfkit-4.0.2");
+  });
+
+  it("refuses a non-positive auction duration", () => {
+    expect(() =>
+      buildMarketAuctionActions({
+        seller: "human.wam",
+        assetIds: ["1"],
+        startingBid: "1.00000000 WAX",
+        durationSec: 0,
+      }),
+    ).toThrow(/duration/);
   });
 });

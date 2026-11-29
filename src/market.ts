@@ -3,6 +3,7 @@
  *
  * Buy order: pin terms, deposit, then spend.
  * List order: announce, then transfer the NFTs to the market with memo "sale".
+ * Auction order: announce, then transfer the NFTs with memo "auction".
  * Does not sign or push. The human reviews the ESR.
  */
 
@@ -105,4 +106,76 @@ export function buildMarketListActions(input: MarketListInput): UnsignedAction[]
       },
     },
   ];
+}
+
+export type MarketAuctionInput = {
+  seller: string;
+  assetIds: string[];
+  startingBid: string;
+  /** Duration in seconds. */
+  durationSec: number;
+  makerMarketplace?: string;
+  marketContract?: string;
+  assetsContract?: string;
+};
+
+export function buildMarketAuctionActions(input: MarketAuctionInput): UnsignedAction[] {
+  const market = input.marketContract ?? "atomicmarket";
+  const assets = input.assetsContract ?? "atomicassets";
+  if (!input.assetIds.length) throw new Error("market auction needs asset ids");
+  if (!Number.isInteger(input.durationSec) || input.durationSec <= 0) {
+    throw new Error("market auction duration must be a positive number of seconds");
+  }
+
+  return [
+    {
+      account: market,
+      name: "announceauct",
+      authorization: [{ actor: input.seller, permission: "active" }],
+      data: {
+        seller: input.seller,
+        asset_ids: input.assetIds,
+        starting_bid: input.startingBid,
+        duration: input.durationSec,
+        maker_marketplace: input.makerMarketplace ?? "",
+      },
+    },
+    {
+      account: assets,
+      name: "transfer",
+      authorization: [{ actor: input.seller, permission: "active" }],
+      data: {
+        from: input.seller,
+        to: market,
+        asset_ids: input.assetIds,
+        memo: "auction",
+      },
+    },
+  ];
+}
+
+export function buildCancelSaleAction(input: {
+  seller: string;
+  saleId: string;
+  marketContract?: string;
+}): UnsignedAction {
+  return {
+    account: input.marketContract ?? "atomicmarket",
+    name: "cancelsale",
+    authorization: [{ actor: input.seller, permission: "active" }],
+    data: { sale_id: input.saleId },
+  };
+}
+
+export function buildCancelAuctionAction(input: {
+  seller: string;
+  auctionId: string;
+  marketContract?: string;
+}): UnsignedAction {
+  return {
+    account: input.marketContract ?? "atomicmarket",
+    name: "cancelauct",
+    authorization: [{ actor: input.seller, permission: "active" }],
+    data: { auction_id: input.auctionId },
+  };
 }
