@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CHAINS } from "./digest.js";
 import { buildUnsignedHandoff, decodeTokenTransferChainId } from "./esr.js";
 import {
+  buildAuctionBidActions,
   buildCancelAuctionAction,
+  buildCancelBuyOfferAction,
   buildCancelSaleAction,
+  buildCreateBuyOfferActions,
   buildMarketAuctionActions,
   buildMarketListActions,
   buildMarketPurchaseActions,
@@ -126,5 +129,31 @@ describe("AtomicMarket purchase handoff", () => {
         durationSec: 0,
       }),
     ).toThrow(/duration/);
+  });
+
+  it("deposits then bids, and deposits then creates a buy offer", async () => {
+    const bid = buildAuctionBidActions({
+      bidder: "human.wam",
+      auctionId: "7",
+      bid: "3.00000000 WAX",
+    });
+    expect(bid.map((a) => a.name)).toEqual(["transfer", "auctionbid"]);
+    expect(bid[0]?.data.memo).toBe("deposit");
+
+    const offer = buildCreateBuyOfferActions({
+      buyer: "human.wam",
+      recipient: "human.wam",
+      price: "4.00000000 WAX",
+      assetIds: ["1099511627776"],
+    });
+    const packed = await buildUnsignedHandoff({
+      chainId: CHAINS.waxMainnet,
+      actions: [...bid, ...offer, buildCancelBuyOfferAction({ buyer: "human.wam", buyOfferId: "9" })],
+      summary: "Bid and offer",
+      allowMainnetHandoff: true,
+    });
+    expect(packed.esrProtocol).toBe("wharfkit-4.0.2");
+    expect(packed.broadcastLocked).toBe(true);
+    expect(packed.warnings.some((w) => /deposited balance/.test(w))).toBe(true);
   });
 });

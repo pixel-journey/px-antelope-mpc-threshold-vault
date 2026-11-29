@@ -179,3 +179,95 @@ export function buildCancelAuctionAction(input: {
     data: { auction_id: input.auctionId },
   };
 }
+
+export function buildAuctionBidActions(input: {
+  bidder: string;
+  auctionId: string;
+  bid: string;
+  depositQuantity?: string;
+  takerMarketplace?: string;
+  tokenContract?: string;
+  marketContract?: string;
+}): UnsignedAction[] {
+  const market = input.marketContract ?? "atomicmarket";
+  const token = input.tokenContract ?? "eosio.token";
+  return [
+    {
+      account: token,
+      name: "transfer",
+      authorization: [{ actor: input.bidder, permission: "active" }],
+      data: {
+        from: input.bidder,
+        to: market,
+        quantity: input.depositQuantity ?? input.bid,
+        memo: "deposit",
+      },
+    },
+    {
+      account: market,
+      name: "auctionbid",
+      authorization: [{ actor: input.bidder, permission: "active" }],
+      data: {
+        bidder: input.bidder,
+        auction_id: input.auctionId,
+        bid: input.bid,
+        taker_marketplace: input.takerMarketplace ?? "",
+      },
+    },
+  ];
+}
+
+export function buildCreateBuyOfferActions(input: {
+  buyer: string;
+  recipient: string;
+  price: string;
+  assetIds: string[];
+  memo?: string;
+  depositQuantity?: string;
+  makerMarketplace?: string;
+  tokenContract?: string;
+  marketContract?: string;
+}): UnsignedAction[] {
+  if (!input.assetIds.length) throw new Error("buy offer needs asset ids");
+  const market = input.marketContract ?? "atomicmarket";
+  const token = input.tokenContract ?? "eosio.token";
+  return [
+    {
+      account: token,
+      name: "transfer",
+      authorization: [{ actor: input.buyer, permission: "active" }],
+      data: {
+        from: input.buyer,
+        to: market,
+        quantity: input.depositQuantity ?? input.price,
+        memo: "deposit",
+      },
+    },
+    {
+      account: market,
+      name: "createbuyo",
+      authorization: [{ actor: input.buyer, permission: "active" }],
+      data: {
+        buyer: input.buyer,
+        recipient: input.recipient,
+        price: input.price,
+        asset_ids: input.assetIds,
+        memo: input.memo ?? "",
+        maker_marketplace: input.makerMarketplace ?? "",
+      },
+    },
+  ];
+}
+
+export function buildCancelBuyOfferAction(input: {
+  buyer: string;
+  buyOfferId: string;
+  marketContract?: string;
+}): UnsignedAction {
+  return {
+    account: input.marketContract ?? "atomicmarket",
+    name: "cancelbuyo",
+    authorization: [{ actor: input.buyer, permission: "active" }],
+    data: { buyoffer_id: input.buyOfferId },
+  };
+}
