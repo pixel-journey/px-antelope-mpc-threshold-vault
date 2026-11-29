@@ -1,7 +1,8 @@
 /**
- * Unsigned AtomicMarket direct-sale purchase.
+ * Unsigned AtomicMarket direct-sale helpers.
  *
- * Order matches the AtomicHub builder: pin terms, deposit, then spend.
+ * Buy order: pin terms, deposit, then spend.
+ * List order: announce, then transfer the NFTs to the market with memo "sale".
  * Does not sign or push. The human reviews the ESR.
  */
 
@@ -11,17 +12,23 @@ export type MarketPurchaseInput = {
   buyer: string;
   saleId: string;
   assetIds: string[];
-  /** Listing price, e.g. "1.00000000 WAX". */
   listingPrice: string;
-  /** Settlement symbol, e.g. "8,WAX". */
   settlementSymbol: string;
-  /** "0" when the sale is already in its settlement token. */
   intendedDelphiMedian?: string;
   tokenContract?: string;
-  /** Deposit quantity. Must equal the amount purchasesale will spend. */
   depositQuantity: string;
   takerMarketplace?: string;
   marketContract?: string;
+};
+
+export type MarketListInput = {
+  seller: string;
+  assetIds: string[];
+  listingPrice: string;
+  settlementSymbol: string;
+  makerMarketplace?: string;
+  marketContract?: string;
+  assetsContract?: string;
 };
 
 export function buildMarketPurchaseActions(input: MarketPurchaseInput): UnsignedAction[] {
@@ -63,6 +70,38 @@ export function buildMarketPurchaseActions(input: MarketPurchaseInput): Unsigned
         sale_id: input.saleId,
         intended_delphi_median: median,
         taker_marketplace: marketplace,
+      },
+    },
+  ];
+}
+
+export function buildMarketListActions(input: MarketListInput): UnsignedAction[] {
+  const market = input.marketContract ?? "atomicmarket";
+  const assets = input.assetsContract ?? "atomicassets";
+  if (!input.assetIds.length) throw new Error("market list needs asset ids");
+
+  return [
+    {
+      account: market,
+      name: "announcesale",
+      authorization: [{ actor: input.seller, permission: "active" }],
+      data: {
+        seller: input.seller,
+        asset_ids: input.assetIds,
+        listing_price: input.listingPrice,
+        settlement_symbol: input.settlementSymbol,
+        maker_marketplace: input.makerMarketplace ?? "",
+      },
+    },
+    {
+      account: assets,
+      name: "transfer",
+      authorization: [{ actor: input.seller, permission: "active" }],
+      data: {
+        from: input.seller,
+        to: market,
+        asset_ids: input.assetIds,
+        memo: "sale",
       },
     },
   ];
