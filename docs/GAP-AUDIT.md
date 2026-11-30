@@ -18,14 +18,14 @@ Public one-liners (“No threshold signing. No broadcast. Unaudited.”) are sti
 | Attack museum + CVE cards | **Done** |
 | MPC + agent skills (core) + two-tier CI | **Done** |
 | **Mainnet skills wave** (powerup, atomicassets, atomicmarket, alcor, permissions-msig, chain-profiles) | **Done** (SKILL.md pack) |
-| **Unsigned ESR handoff** | **Done** — WharfKit 4.0.2 for token transfer, powerup, AtomicMarket, and AtomicAssets transfer/offers. Other actions stay `esr://edu/` |
+| **Unsigned ESR handoff** | **Done** — WharfKit 4.0.2 for standard token transfers (any contract), powerup, AtomicMarket (incl. assertauct), AtomicAssets offers, Alcor swap + bridge deposits, wrap.alcor::open. Other actions stay `esr://edu/` |
 | Gated lab `get_info` / `pushLabTransaction` | **Done** |
 | Push as MCP tool | **Intentionally omitted** |
 | R.1 Rust format + `deny.toml` | **Done** |
 | `ThresholdEngine` mock (`sign` throws) + `r2Admission` | **Done** |
 | Real DKLs23 / CGGMP24 WASM (R.2) | **Not started** |
 | Live WharfKit WalletPlugin registration | Stub only |
-| Production SigningRequest binary codec | **Partial** — local ABIs only. Mint, Alcor swaps, and bridges are not packed |
+| Production SigningRequest binary codec | **Partial** — local ABIs + standard token shape. Mint and full EVM hop release still out of scope |
 | Relay / Vault / WebAuthn PRF | Design docs only |
 | Next.js lab / x402 | Not started |
 
@@ -40,7 +40,7 @@ Mainnet ops: skills/playbooks → unsigned handoff / ESR → human Anchor|msig|h
 
 | Phase | Work |
 | --- | --- |
-| **ESR+** | More local ABIs (mint, Alcor). QR is optional |
+| **ESR+** | Mint ABIs, QR helpers, full hop.alcor EVM release path |
 | **R.2** | DKLs23 / CGGMP24 behind `ThresholdEngine` |
 | **W+** | Live `AbstractWalletPlugin` co-sign (testnet) |
 | **I** | Relay, Vault, WebAuthn PRF |
