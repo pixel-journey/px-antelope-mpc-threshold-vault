@@ -101,3 +101,58 @@ export function buildAlcorBookSwap(input: {
     transfer,
   ];
 }
+
+const ETH_ADDR = /^0x[a-fA-F0-9]{40}$/;
+const NOTE = /^[\x20-\x7E]{0,64}$/;
+
+/**
+ * Antelope-side Alcor bridge deposit.
+ * Memo shapes from Alcor docs:
+ * - destinationName
+ * - destinationName:note
+ * - 1:0x… or 56:0x… (Ethereum / BSC; human must still release on the destination)
+ * Does not claim settlement or release funds on the destination chain.
+ */
+export function buildAlcorBridgeDeposit(input: {
+  from: string;
+  quantity: string;
+  /** Destination account name on the target Antelope chain, or EVM address with domain. */
+  destination:
+    | { kind: "antelope"; account: string; note?: string }
+    | { kind: "evm"; domain: 1 | 56; address: string };
+  tokenContract?: string;
+  bridgeContract?: string;
+}): UnsignedAction[] {
+  requireName(input.from, "from");
+  if (!QUANTITY.test(input.quantity)) throw new Error("quantity must look like 1.00000000 WAX");
+  let memo: string;
+  if (input.destination.kind === "antelope") {
+    requireName(input.destination.account, "destination.account");
+    if (input.destination.note !== undefined) {
+      if (!NOTE.test(input.destination.note) || input.destination.note.includes(":")) {
+        throw new Error("destination note must be printable ASCII without colon, max 64 chars");
+      }
+      memo = `${input.destination.account}:${input.destination.note}`;
+    } else {
+      memo = input.destination.account;
+    }
+  } else {
+    if (!ETH_ADDR.test(input.destination.address)) {
+      throw new Error("EVM address must be 0x plus 40 hex chars");
+    }
+    memo = `${input.destination.domain}:${input.destination.address.toLowerCase()}`;
+  }
+  return [
+    {
+      account: input.tokenContract ?? "eosio.token",
+      name: "transfer",
+      authorization: [{ actor: input.from, permission: "active" }],
+      data: {
+        from: input.from,
+        to: input.bridgeContract ?? "bridge.alcor",
+        quantity: input.quantity,
+        memo,
+      },
+    },
+  ];
+}
