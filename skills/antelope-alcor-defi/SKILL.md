@@ -1,6 +1,6 @@
 ---
 name: antelope-alcor-defi
-description: Use when quoting or preparing Alcor AMM/orderbook swaps on WAX, Vaulta (eos), Telos, or XPR. Enforces contract-qualified token ids, slippage floors, and dry-run. Does not sign or push.
+description: Use when quoting or preparing Alcor AMM/orderbook swaps or bridge deposits on WAX, Vaulta (eos), Telos, or XPR. Enforces contract-qualified token ids, slippage floors, and dry-run. Does not sign or push.
 license: MIT
 ---
 
@@ -35,10 +35,11 @@ Always use **`{symbol}-{contract}`** (example form: `tlm-alien.worlds`). On Ante
 | --- | --- |
 | `buildAlcorAmmSwap` | `transfer` to `swap.alcor`, memo `swapexactin#pools#recipient#amount SYMBOL@contract#flag` |
 | `buildAlcorBookSwap` | optional `wrap.alcor::open`, then `transfer` to `book.alcor`, memo `swap#marketId#minOutRaw` |
+| `buildAlcorBridgeDeposit` | `transfer` to `bridge.alcor` with Antelope or `1|56:0x…` destination memo |
 
 `minReceived` must be `amount SYMBOL@contract`. A ticker alone is rejected. Any contract whose action is the standard `from/to/quantity/memo` transfer encodes as a real `esr://`. NFT transfers are not treated as token transfers.
 
-Confirm the floor against a fresh quote before the human signs. This module does not call the Alcor API and does not push.
+Confirm the floor against a fresh quote before the human signs. Bridge deposits do not claim destination-chain settlement. This module does not call the Alcor API and does not push.
 
 ## Do not
 
