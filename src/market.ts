@@ -349,3 +349,21 @@ export function buildDeclineBuyOfferAction(input: {
     },
   };
 }
+
+export function buildAssertAuctionAction(input: {
+  actor: string;
+  auctionId: string;
+  assetIds: string[];
+  marketContract?: string;
+}): UnsignedAction {
+  if (!input.assetIds.length) throw new Error("assert auction needs asset ids");
+  return {
+    account: input.marketContract ?? "atomicmarket",
+    name: "assertauct",
+    authorization: [{ actor: input.actor, permission: "active" }],
+    data: {
+      auction_id: input.auctionId,
+      asset_ids_to_assert: input.assetIds,
+    },
+  };
+}
