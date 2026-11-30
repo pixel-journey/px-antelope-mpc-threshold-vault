@@ -18,6 +18,10 @@
  *   atomicmarket::declinebuyo
  *   atomicmarket::cancelbuyo
  *   atomicassets::transfer
+ *   atomicassets::createoffer
+ *   atomicassets::acceptoffer
+ *   atomicassets::canceloffer
+ *   atomicassets::declineoffer
  * Other actions stay on the educational `esr://edu/` placeholder.
  */
 
@@ -247,8 +251,40 @@ const ATOMICASSETS_ABI = ABI.from({
         { name: "memo", type: "string" },
       ],
     },
+    {
+      name: "createoffer",
+      base: "",
+      fields: [
+        { name: "sender", type: "name" },
+        { name: "recipient", type: "name" },
+        { name: "sender_asset_ids", type: "uint64[]" },
+        { name: "recipient_asset_ids", type: "uint64[]" },
+        { name: "memo", type: "string" },
+      ],
+    },
+    {
+      name: "acceptoffer",
+      base: "",
+      fields: [{ name: "offer_id", type: "uint64" }],
+    },
+    {
+      name: "canceloffer",
+      base: "",
+      fields: [{ name: "offer_id", type: "uint64" }],
+    },
+    {
+      name: "declineoffer",
+      base: "",
+      fields: [{ name: "offer_id", type: "uint64" }],
+    },
   ],
-  actions: [{ name: "transfer", type: "transfer", ricardian_contract: "" }],
+  actions: [
+    { name: "transfer", type: "transfer", ricardian_contract: "" },
+    { name: "createoffer", type: "createoffer", ricardian_contract: "" },
+    { name: "acceptoffer", type: "acceptoffer", ricardian_contract: "" },
+    { name: "canceloffer", type: "canceloffer", ricardian_contract: "" },
+    { name: "declineoffer", type: "declineoffer", ricardian_contract: "" },
+  ],
   tables: [],
   ricardian_clauses: [],
   error_messages: [],
@@ -280,11 +316,11 @@ const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
     "declinebuyo",
     "cancelbuyo",
   ]),
-  atomicassets: new Set(["transfer"]),
+  atomicassets: new Set(["transfer", "createoffer", "acceptoffer", "canceloffer", "declineoffer"]),
 };
 
 const KNOWN_LABEL =
-  "eosio.token::transfer, eosio::powerup, atomicmarket sale/auction/buyoffer, atomicassets::transfer";
+  "eosio.token::transfer, eosio::powerup, atomicmarket sale/auction/buyoffer, atomicassets transfer/offer";
 
 const zlib = {
   deflateRaw: (data: Uint8Array | ArrayBuffer) =>
@@ -326,6 +362,14 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
       warnings.push(
         `${a.name} spends deposited balance — deposit the token to atomicmarket in the same transaction`,
       );
+    }
+    if (a.account === "atomicassets" && a.name === "createoffer") {
+      warnings.push(
+        "createoffer escrows the sender asset ids until accept, cancel, or decline — memo is untrusted text",
+      );
+    }
+    if (a.account === "atomicassets" && a.name === "acceptoffer") {
+      warnings.push("acceptoffer completes the trade and can move NFTs both ways");
     }
     if (a.account === "atomicmarket" && a.name === "acceptbuyo") {
       warnings.push(
