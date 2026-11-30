@@ -16,7 +16,7 @@
 
 | Surface | Module |
 | --- | --- |
-| Agent strategies + MCP tools (10) | `strategies.ts`, `mcp.ts` |
+| Agent strategies + MCP tools (11) | `strategies.ts`, `mcp.ts` |
 | Policy gate (optional extra *testnets*) | `policy.ts` |
 | Lab `SIG_K1_` after allow | `labsign.ts` |
 | Offline compute fixtures | `simulate.ts` |

@@ -22,6 +22,8 @@
  *   atomicassets::acceptoffer
  *   atomicassets::canceloffer
  *   atomicassets::declineoffer
+ *   wrap.alcor::open
+ * Alcor AMM and book swaps are eosio.token::transfer with a checked memo.
  * Other actions stay on the educational `esr://edu/` placeholder.
  */
 
@@ -292,11 +294,34 @@ const ATOMICASSETS_ABI = ABI.from({
   variants: [],
 });
 
+const WRAP_ALCOR_ABI = ABI.from({
+  version: "eosio::abi/1.2",
+  types: [],
+  structs: [
+    {
+      name: "open",
+      base: "",
+      fields: [
+        { name: "owner", type: "name" },
+        { name: "symbol", type: "symbol" },
+        { name: "ram_payer", type: "name" },
+      ],
+    },
+  ],
+  actions: [{ name: "open", type: "open", ricardian_contract: "" }],
+  tables: [],
+  ricardian_clauses: [],
+  error_messages: [],
+  abi_extensions: [],
+  variants: [],
+});
+
 const LOCAL_ABIS: Record<string, AbiType> = {
   "eosio.token": TOKEN_TRANSFER_ABI,
   eosio: EOSIO_POWERUP_ABI,
   atomicmarket: ATOMICMARKET_ABI,
   atomicassets: ATOMICASSETS_ABI,
+  "wrap.alcor": WRAP_ALCOR_ABI,
 };
 
 const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
@@ -317,10 +342,11 @@ const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
     "cancelbuyo",
   ]),
   atomicassets: new Set(["transfer", "createoffer", "acceptoffer", "canceloffer", "declineoffer"]),
+  "wrap.alcor": new Set(["open"]),
 };
 
 const KNOWN_LABEL =
-  "eosio.token::transfer, eosio::powerup, atomicmarket sale/auction/buyoffer, atomicassets transfer/offer";
+  "eosio.token::transfer, eosio::powerup, atomicmarket sale/auction/buyoffer, atomicassets transfer/offer, wrap.alcor::open";
 
 const zlib = {
   deflateRaw: (data: Uint8Array | ArrayBuffer) =>
@@ -362,6 +388,18 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
       warnings.push(
         `${a.name} spends deposited balance — deposit the token to atomicmarket in the same transaction`,
       );
+    }
+    if (a.account === "eosio.token" && a.name === "transfer") {
+      const memo = String(a.data.memo ?? "");
+      const to = String(a.data.to ?? "");
+      if (to === "swap.alcor" || to === "book.alcor" || memo.startsWith("swap")) {
+        warnings.push(
+          "Alcor swap memo is the order — confirm min received and the token contract before signing",
+        );
+      }
+    }
+    if (a.account === "wrap.alcor" && a.name === "open") {
+      warnings.push("wrap.alcor::open can spend RAM for the output token row");
     }
     if (a.account === "atomicassets" && a.name === "createoffer") {
       warnings.push(

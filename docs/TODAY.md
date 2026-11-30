@@ -40,7 +40,7 @@ See [docs/NEXT.md](NEXT.md).
 
 | Surface | Module |
 | --- | --- |
-| MCP tools (10) | `mcp.ts` |
+| MCP tools (11) | `mcp.ts` |
 | Strategies + opt-in | `strategies.ts` |
 | Next-step advice | `next.ts` |
 | Cross-chain domains | `domains.ts` |

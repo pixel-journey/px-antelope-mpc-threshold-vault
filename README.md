@@ -27,7 +27,7 @@ listEnginesTool(); // educational-mock only until Phase R.2
 
 ### Optional cosign transport (not required for in-policy trades)
 
-`eosio.token::transfer` encodes a real `esr://` (WharfKit signing-request 4.0.2). Hand it to a human wallet **or** to another process that holds the trade key. Other actions still use `esr://edu/` until their ABI is local.
+`eosio.token::transfer`, powerup, AtomicMarket, AtomicAssets offers, `wrap.alcor::open`, and Alcor swap memos encode a real `esr://` (WharfKit signing-request 4.0.2). Hand it to a human wallet **or** to another process that holds the trade key. Other actions still use `esr://edu/`.
 
 ```ts
 import { buildUnsignedHandoffTool } from "./src/mcp.js";

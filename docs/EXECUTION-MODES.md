@@ -12,7 +12,7 @@ What ships in this tree today is narrower than that goal. The table is the **cur
 | Lab `SIG_K1_` (proposal id) | After allow | Never — not a node signature |
 | Gated `pushLabTransaction` | After readiness + `enableNetwork` | **Refused by this build** |
 | Threshold `sign` | Mock throws; R.2 later, testnet first | **Not on an unaudited stack** |
-| Unsigned ESR | Optional transport to any signer | Real `esr://` for token transfer, powerup, AtomicMarket sales, auctions, asset and template buy offers (create, accept, decline, cancel), and AtomicAssets transfer. Other actions still `esr://edu/` |
+| Unsigned ESR | Optional transport to any signer | Real `esr://` for token transfer, powerup, AtomicMarket, AtomicAssets transfer/offers, `wrap.alcor::open`, and Alcor swap memos on `eosio.token`. Other actions still `esr://edu/` |
 
 ## Bounded-agent path (end state)
 

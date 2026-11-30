@@ -27,9 +27,18 @@ Always use **`{symbol}-{contract}`** (example form: `tlm-alien.worlds`). On Ante
 | Dry-run before sign | Catch ABI and authorization errors |
 | Rate limits (HTTP 429) | Back off; do not hammer |
 
-## Mainnet posture
+## Packed in this repo
 
-Compose unsigned swap-related actions only after policy review. Emit [src/esr.ts](../../src/esr.ts) handoff. Never set agent push flags. This course’s default transfer gate does not allow DEX swaps until an operator expands allow-lists.
+[src/alcor.ts](../../src/alcor.ts) builds the transfer. It does not quote.
+
+| Helper | What it sends |
+| --- | --- |
+| `buildAlcorAmmSwap` | `transfer` to `swap.alcor`, memo `swapexactin#pools#recipient#amount SYMBOL@contract#flag` |
+| `buildAlcorBookSwap` | optional `wrap.alcor::open`, then `transfer` to `book.alcor`, memo `swap#marketId#minOutRaw` |
+
+`minReceived` must be `amount SYMBOL@contract`. A ticker alone is rejected. Only `eosio.token` inputs encode as a real `esr://` today. Another token contract still falls back to `esr://edu/` until that transfer ABI is local.
+
+Confirm the floor against a fresh quote before the human signs. This module does not call the Alcor API and does not push.
 
 ## Do not
 
