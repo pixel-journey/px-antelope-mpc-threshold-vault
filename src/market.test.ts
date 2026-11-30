@@ -3,11 +3,14 @@ import { CHAINS } from "./digest.js";
 import { buildUnsignedHandoff, decodeTokenTransferChainId } from "./esr.js";
 import {
   buildAuctionBidActions,
+  buildAcceptBuyOfferAction,
   buildCancelAuctionAction,
   buildCancelBuyOfferAction,
   buildCancelSaleAction,
   buildCreateBuyOfferActions,
+  buildDeclineBuyOfferAction,
   buildMarketAuctionActions,
+  buildTemplateBuyOfferActions,
   buildMarketListActions,
   buildMarketPurchaseActions,
 } from "./market.js";
@@ -155,5 +158,33 @@ describe("AtomicMarket purchase handoff", () => {
     expect(packed.esrProtocol).toBe("wharfkit-4.0.2");
     expect(packed.broadcastLocked).toBe(true);
     expect(packed.warnings.some((w) => /deposited balance/.test(w))).toBe(true);
+  });
+
+  it("packs a template buy offer and an accept that pins the assets", async () => {
+    const offer = buildTemplateBuyOfferActions({
+      buyer: "human.wam",
+      price: "5.00000000 WAX",
+      collectionName: "pixeljourney",
+      templateId: "123",
+    });
+    expect(offer.map((a) => a.name)).toEqual(["transfer", "createtbuyo"]);
+    const accept = buildAcceptBuyOfferAction({
+      seller: "seller.wam",
+      buyOfferId: "11",
+      expectedAssetIds: ["1099511627776"],
+      expectedPrice: "5.00000000 WAX",
+    });
+    const decline = buildDeclineBuyOfferAction({
+      recipient: "seller.wam",
+      buyOfferId: "11",
+      declineMemo: "no",
+    });
+    const packed = await buildUnsignedHandoff({
+      chainId: CHAINS.waxTestnet,
+      actions: [...offer, accept, decline],
+      summary: "Template offer",
+    });
+    expect(packed.esrProtocol).toBe("wharfkit-4.0.2");
+    expect(packed.warnings.some((w) => /expected_price/.test(w))).toBe(true);
   });
 });

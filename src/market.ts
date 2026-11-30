@@ -271,3 +271,81 @@ export function buildCancelBuyOfferAction(input: {
     data: { buyoffer_id: input.buyOfferId },
   };
 }
+
+export function buildTemplateBuyOfferActions(input: {
+  buyer: string;
+  price: string;
+  collectionName: string;
+  templateId: string;
+  depositQuantity?: string;
+  makerMarketplace?: string;
+  tokenContract?: string;
+  marketContract?: string;
+}): UnsignedAction[] {
+  const market = input.marketContract ?? "atomicmarket";
+  const token = input.tokenContract ?? "eosio.token";
+  return [
+    {
+      account: token,
+      name: "transfer",
+      authorization: [{ actor: input.buyer, permission: "active" }],
+      data: {
+        from: input.buyer,
+        to: market,
+        quantity: input.depositQuantity ?? input.price,
+        memo: "deposit",
+      },
+    },
+    {
+      account: market,
+      name: "createtbuyo",
+      authorization: [{ actor: input.buyer, permission: "active" }],
+      data: {
+        buyer: input.buyer,
+        price: input.price,
+        collection_name: input.collectionName,
+        template_id: input.templateId,
+        maker_marketplace: input.makerMarketplace ?? "",
+      },
+    },
+  ];
+}
+
+export function buildAcceptBuyOfferAction(input: {
+  seller: string;
+  buyOfferId: string;
+  expectedAssetIds: string[];
+  expectedPrice: string;
+  takerMarketplace?: string;
+  marketContract?: string;
+}): UnsignedAction {
+  if (!input.expectedAssetIds.length) throw new Error("accept buy offer needs asset ids to pin");
+  return {
+    account: input.marketContract ?? "atomicmarket",
+    name: "acceptbuyo",
+    authorization: [{ actor: input.seller, permission: "active" }],
+    data: {
+      buyoffer_id: input.buyOfferId,
+      expected_asset_ids: input.expectedAssetIds,
+      expected_price: input.expectedPrice,
+      taker_marketplace: input.takerMarketplace ?? "",
+    },
+  };
+}
+
+export function buildDeclineBuyOfferAction(input: {
+  recipient: string;
+  buyOfferId: string;
+  declineMemo?: string;
+  marketContract?: string;
+}): UnsignedAction {
+  return {
+    account: input.marketContract ?? "atomicmarket",
+    name: "declinebuyo",
+    authorization: [{ actor: input.recipient, permission: "active" }],
+    data: {
+      buyoffer_id: input.buyOfferId,
+      decline_memo: input.declineMemo ?? "",
+    },
+  };
+}

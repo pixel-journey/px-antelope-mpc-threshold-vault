@@ -13,6 +13,9 @@
  *   atomicmarket::cancelauct
  *   atomicmarket::auctionbid
  *   atomicmarket::createbuyo
+ *   atomicmarket::createtbuyo
+ *   atomicmarket::acceptbuyo
+ *   atomicmarket::declinebuyo
  *   atomicmarket::cancelbuyo
  *   atomicassets::transfer
  * Other actions stay on the educational `esr://edu/` placeholder.
@@ -175,6 +178,35 @@ const ATOMICMARKET_ABI = ABI.from({
       ],
     },
     {
+      name: "createtbuyo",
+      base: "",
+      fields: [
+        { name: "buyer", type: "name" },
+        { name: "price", type: "asset" },
+        { name: "collection_name", type: "name" },
+        { name: "template_id", type: "uint64" },
+        { name: "maker_marketplace", type: "name" },
+      ],
+    },
+    {
+      name: "acceptbuyo",
+      base: "",
+      fields: [
+        { name: "buyoffer_id", type: "uint64" },
+        { name: "expected_asset_ids", type: "uint64[]" },
+        { name: "expected_price", type: "asset" },
+        { name: "taker_marketplace", type: "name" },
+      ],
+    },
+    {
+      name: "declinebuyo",
+      base: "",
+      fields: [
+        { name: "buyoffer_id", type: "uint64" },
+        { name: "decline_memo", type: "string" },
+      ],
+    },
+    {
       name: "cancelbuyo",
       base: "",
       fields: [{ name: "buyoffer_id", type: "uint64" }],
@@ -189,6 +221,9 @@ const ATOMICMARKET_ABI = ABI.from({
     { name: "cancelauct", type: "cancelauct", ricardian_contract: "" },
     { name: "auctionbid", type: "auctionbid", ricardian_contract: "" },
     { name: "createbuyo", type: "createbuyo", ricardian_contract: "" },
+    { name: "createtbuyo", type: "createtbuyo", ricardian_contract: "" },
+    { name: "acceptbuyo", type: "acceptbuyo", ricardian_contract: "" },
+    { name: "declinebuyo", type: "declinebuyo", ricardian_contract: "" },
     { name: "cancelbuyo", type: "cancelbuyo", ricardian_contract: "" },
   ],
   tables: [],
@@ -240,6 +275,9 @@ const LOCAL_ACTIONS: Record<string, ReadonlySet<string>> = {
     "cancelauct",
     "auctionbid",
     "createbuyo",
+    "createtbuyo",
+    "acceptbuyo",
+    "declinebuyo",
     "cancelbuyo",
   ]),
   atomicassets: new Set(["transfer"]),
@@ -284,9 +322,14 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
         "announceauct does not move NFTs — transfer them to atomicmarket with memo auction or the auction stays inactive",
       );
     }
-    if (a.account === "atomicmarket" && (a.name === "auctionbid" || a.name === "createbuyo")) {
+    if (a.account === "atomicmarket" && (a.name === "auctionbid" || a.name === "createbuyo" || a.name === "createtbuyo")) {
       warnings.push(
         `${a.name} spends deposited balance — deposit the token to atomicmarket in the same transaction`,
+      );
+    }
+    if (a.account === "atomicmarket" && a.name === "acceptbuyo") {
+      warnings.push(
+        "acceptbuyo gives the pinned asset ids for expected_price — confirm both before the owner signs",
       );
     }
   }
