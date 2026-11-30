@@ -21,6 +21,6 @@
 - Callable today: WAX Testnet transfer, Jungle 4 transfer.
 - WAX-only and refused: AtomicAssets, `orng.wax` (public game randomness, never an MPC nonce).
 - Shared but refused: `eosio.msig::propose`, `eosio::buyram`.
-- Chain-specific and refused: Alcor-style swap or bridge shapes.
+- Alcor AMM, book, and Antelope/EVM bridge *deposits* pack via `src/alcor.ts`. Destination-chain claim/release is still human ops outside this lab.
 
 See [DECIDE.md](DECIDE.md) for the ordered walk and [STRATEGIES.md](STRATEGIES.md) for the named ids.
