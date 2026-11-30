@@ -36,7 +36,7 @@ Always use **`{symbol}-{contract}`** (example form: `tlm-alien.worlds`). On Ante
 | `buildAlcorAmmSwap` | `transfer` to `swap.alcor`, memo `swapexactin#pools#recipient#amount SYMBOL@contract#flag` |
 | `buildAlcorBookSwap` | optional `wrap.alcor::open`, then `transfer` to `book.alcor`, memo `swap#marketId#minOutRaw` |
 
-`minReceived` must be `amount SYMBOL@contract`. A ticker alone is rejected. Only `eosio.token` inputs encode as a real `esr://` today. Another token contract still falls back to `esr://edu/` until that transfer ABI is local.
+`minReceived` must be `amount SYMBOL@contract`. A ticker alone is rejected. Any contract whose action is the standard `from/to/quantity/memo` transfer encodes as a real `esr://`. NFT transfers are not treated as token transfers.
 
 Confirm the floor against a fresh quote before the human signs. This module does not call the Alcor API and does not push.
 

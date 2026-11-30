@@ -69,7 +69,7 @@ Transfer UX mainnet: refuse. No testnet row in the default catalog yet.
 
 **Replay protection:** chain id inside the Antelope digest prevents cross-chain replay of a real packed tx. Lab strategies use different proposal ids per strategy/chain.
 
-Bridges (including newer Alcor-style bridges) are **application** contracts. This course does not encode bridge memos or claim cross-chain settlement. A later repo can teach them after the policy gate grows a dedicated allow-list.
+Alcor AMM and order-book swaps are token transfers with a checked memo. [src/alcor.ts](../src/alcor.ts) builds them. Bridges (including newer Alcor-style bridges) are separate application contracts. This course does not encode bridge memos or claim cross-chain settlement.
 
 **Hybrid custody:** MPC (or lab) key on `active`; cold 2-of-3 on `owner`. See [ARCHITECTURE.md](../ARCHITECTURE.md).
 

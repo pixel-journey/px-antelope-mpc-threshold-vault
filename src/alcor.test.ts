@@ -27,6 +27,25 @@ describe("Alcor unsigned swaps", () => {
     expect(h.warnings.some((w) => /min received/.test(w))).toBe(true);
   });
 
+  it("packs a non-eosio.token input with the standard transfer ABI", async () => {
+    const actions = buildAlcorAmmSwap({
+      from: "human.wam",
+      quantity: "10.0000 TLM",
+      tokenContract: "alien.worlds",
+      pools: ["12406"],
+      recipient: "human.wam",
+      minReceived: "1.00000000 WAX@eosio.token",
+    });
+    const h = await buildUnsignedHandoff({
+      chainId: CHAINS.waxMainnet,
+      actions,
+      summary: "Swap TLM",
+      allowMainnetHandoff: true,
+    });
+    expect(actions[0]?.account).toBe("alien.worlds");
+    expect(h.esrProtocol).toBe("wharfkit-4.0.2");
+  });
+
   it("packs a book swap with an open for the output token", async () => {
     const actions = buildAlcorBookSwap({
       from: "human.wam",

@@ -389,10 +389,10 @@ function requireSafeActions(actions: UnsignedAction[]): string[] {
         `${a.name} spends deposited balance — deposit the token to atomicmarket in the same transaction`,
       );
     }
-    if (a.account === "eosio.token" && a.name === "transfer") {
+    if (a.name === "transfer") {
       const memo = String(a.data.memo ?? "");
       const to = String(a.data.to ?? "");
-      if (to === "swap.alcor" || to === "book.alcor" || memo.startsWith("swap")) {
+      if (to === "swap.alcor" || to === "book.alcor" || memo.startsWith("swapexactin#") || memo.startsWith("swap#")) {
         warnings.push(
           "Alcor swap memo is the order — confirm min received and the token contract before signing",
         );
@@ -423,8 +423,24 @@ export function isTokenTransfer(action: UnsignedAction): boolean {
   return action.account === "eosio.token" && action.name === "transfer";
 }
 
+const ASSET = /^\d+\.\d+ [A-Z]{1,7}$/;
+
+/** eosio.token-shaped transfer on any contract. Not an NFT transfer. */
+export function isStandardTokenTransfer(action: UnsignedAction): boolean {
+  if (action.name !== "transfer") return false;
+  const data = action.data;
+  if (data.asset_ids !== undefined) return false;
+  return (
+    typeof data.from === "string" &&
+    typeof data.to === "string" &&
+    typeof data.quantity === "string" &&
+    ASSET.test(data.quantity) &&
+    typeof data.memo === "string"
+  );
+}
+
 export function hasLocalAbi(action: UnsignedAction): boolean {
-  return LOCAL_ACTIONS[action.account]?.has(action.name) === true;
+  return LOCAL_ACTIONS[action.account]?.has(action.name) === true || isStandardTokenTransfer(action);
 }
 
 export function encodeEducationalEsr(input: {
@@ -460,9 +476,7 @@ export async function encodeKnownEsr(input: {
       abiProvider: {
         async getAbi(account: unknown) {
           const key = String(account);
-          const abi = LOCAL_ABIS[key];
-          if (!abi) throw new Error(`no local ABI for ${key}`);
-          return abi;
+          return LOCAL_ABIS[key] ?? TOKEN_TRANSFER_ABI;
         },
       },
     },
