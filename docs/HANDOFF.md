@@ -38,4 +38,12 @@ The published Jungle 4 vector in [src/digest.ts](../src/digest.ts) and [testdata
 - Claim a lab signature is a node signature.
 - Call `pushLabTransaction` itself.
 
+## Market and resource bundles
+
+Policy `handoff()` above is only the lab transfer proposal. Market, powerup, and NFT bundles use `buildUnsignedHandoff` in [src/esr.ts](../src/esr.ts).
+
+Build the actions with [src/market.ts](../src/market.ts), then pack. Known actions become a real `esr://` URI (`esrProtocol: "wharfkit-4.0.2"`). Unknown actions stay `esr://edu/` and are not an Anchor request. Read `warnings` before showing the URI to a human. Mainnet stays `broadcastLocked`.
+
+[MCP-TOOLS.md](MCP-TOOLS.md) · [skills/antelope-atomicmarket](../skills/antelope-atomicmarket/SKILL.md)
+
 [PUSH.md](PUSH.md) · [LAB-SIGNER.md](LAB-SIGNER.md) · [RELAY.md](RELAY.md)

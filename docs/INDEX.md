@@ -19,7 +19,7 @@ Start at [README](../README.md). Then pick a path.
 | Full loop | [AGENT-RECIPE.md](AGENT-RECIPE.md) |
 | Tools | [MCP-TOOLS.md](MCP-TOOLS.md) |
 | Networks | [NETWORKS.md](NETWORKS.md) · [CHAIN-OPPORTUNITIES.md](CHAIN-OPPORTUNITIES.md) |
-| Human handoff | [HANDOFF.md](HANDOFF.md) · `src/esr.ts` |
+| Human handoff | [HANDOFF.md](HANDOFF.md) · `src/esr.ts` · `src/market.ts` |
 | Push last (testnet only) | [PUSH.md](PUSH.md) |
 
 ### Skills

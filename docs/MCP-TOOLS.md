@@ -21,15 +21,28 @@ Callable surface: [src/mcp.ts](../src/mcp.ts). These are **shapes** an agent run
 ## Mainnet human path
 
 ```ts
-buildUnsignedHandoffTool({
-  chainId: CHAINS.waxMainnet,
-  summary: "Tip treasury",
-  actions: [/* unsigned actions */],
+import { buildMarketPurchaseActions } from "./src/market.js";
+
+const actions = buildMarketPurchaseActions({
+  buyer: "human.wam",
+  saleId: "42",
+  assetIds: ["1099511627776"],
+  listingPrice: "1.00000000 WAX",
+  settlementSymbol: "8,WAX",
+  depositQuantity: "1.00000000 WAX",
 });
-// → { kind: "unsigned-human-sign", esrUri: "esr://edu/...", broadcastLocked: true, warnings }
+
+const handoff = await buildUnsignedHandoffTool({
+  chainId: CHAINS.waxMainnet,
+  summary: "Buy sale 42",
+  actions,
+});
+// handoff.esrProtocol === "wharfkit-4.0.2"
+// handoff.esrUri starts with esr:// and is not esr://edu/
+// handoff.broadcastLocked === true
 ```
 
-Educational ESR only. Production should re-encode with `@wharfkit/signing-request`. See [EXECUTION-MODES.md](EXECUTION-MODES.md).
+Token transfers, powerup, and the AtomicMarket helpers in [src/market.ts](../src/market.ts) encode with `@wharfkit/signing-request` 4.0.2. Anything else stays `esr://edu/`. See [EXECUTION-MODES.md](EXECUTION-MODES.md).
 
 ## Session policy
 
