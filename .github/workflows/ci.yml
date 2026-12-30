@@ -1,12 +1,21 @@
-name: ci
+name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  node:
+    uses: pixel-journey/pixel-journey-standards/.github/workflows/reusable-node-ci.yml@main
+    with:
+      node-version: "22"
+      working-directory: "."
+  check-skills:
+    name: check-skills
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,5 +24,4 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run check-skills
